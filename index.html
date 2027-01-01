@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>20 大功能 AI 創作教練</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --panel: #121a24;
+      --card: #182230;
+      --hov: #202d40;
+      --bd: #263447;
+      --tx: #e6edf3;
+      --mu: #8b9bb0;
+      --ac: #3b82f6;
+      --ach: #2563eb;
+      --ok: #10b981;
+      --wa: #f59e0b;
+      --er: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--tx); height: 100vh; display: flex; overflow: hidden; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* 左側：多創作空間 */
+    .sidebar {
+      width: 246px; min-width: 246px; background: var(--panel);
+      border-right: 1px solid var(--bd); display: flex; flex-direction: column;
+      padding: 14px; gap: 10px; z-index: 20; transition: transform 0.2s;
+    }
+    .s-head { display: flex; align-items: center; justify-content: space-between; }
+    .s-title { font-size: 15px; font-weight: 700; }
+    .m-close, .m-menu { display: none; background: var(--card); border: 1px solid var(--bd); color: #fff; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+    .ws-list { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .ws-row { display: flex; align-items: center; gap: 4px; }
+    .ws-btn {
+      flex: 1; background: transparent; border: 1px solid transparent; color: var(--mu);
+      padding: 9px 10px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 13px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .ws-btn:hover { background: var(--card); color: var(--tx); }
+    .ws-btn.active { background: var(--card); border-color: var(--ac); color: #fff; font-weight: 600; }
+    .ws-del { background: transparent; border: none; color: #56667a; cursor: pointer; padding: 6px; border-radius: 6px; display: none; }
+    .ws-row:hover .ws-del { display: inline-block; }
+    .ws-del:hover { color: var(--er); }
+    .add-ws { padding: 9px; border-radius: 8px; border: 1px dashed var(--bd); background: transparent; color: var(--mu); cursor: pointer; font-size: 13px; }
+    .add-ws:hover { border-color: var(--ac); color: #fff; }
+    .s-foot { padding-top: 10px; border-top: 1px solid var(--bd); display: flex; flex-direction: column; gap: 7px; }
+    .g-btn { background: #fff; color: #1f2937; border: none; border-radius: 8px; padding: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .g-btn:hover { background: #e5e7eb; }
+    .mini-row { display: flex; gap: 6px; }
+    .mini-btn { flex: 1; background: var(--card); border: 1px solid var(--bd); color: var(--mu); padding: 6px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+    .mini-btn:hover { border-color: var(--ac); color: #fff; }
+    .sync-msg { font-size: 11.5px; color: var(--mu); text-align: center; line-height: 1.4; }
+    .sync-msg.ok { color: var(--ok); }
+    .sync-msg.warn { color: var(--wa); }
+
+    /* 右側：主畫面 */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: radial-gradient(circle at 78% 36%, #162438 0%, var(--bg) 58%); }
+    .topbar { height: 56px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(38,52,71,0.7); gap: 8px; }
+    .top-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: rgba(59,130,246,0.14); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); white-space: nowrap; }
+
+    /* 右上角資料夾選單 */
+    .f-wrap { position: relative; }
+    .f-btn { background: var(--card); border: 1px solid var(--bd); color: var(--tx); padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .f-btn:hover { border-color: var(--ac); }
+    .f-menu {
+      display: none; position: absolute; right: 0; top: 42px; width: 252px; max-height: 75vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--bd); border-radius: 10px; padding: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6); z-index: 30;
+    }
+    .f-menu.open { display: block; }
+    .f-lbl { font-size: 11px; color: var(--mu); padding: 6px 8px 4px; border-top: 1px solid var(--bd); margin-top: 4px; }
+    .f-lbl:first-child { border-top: none; margin-top: 0; }
+    .f-item { padding: 7px 9px; font-size: 13px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .f-item:hover { background: var(--card); color: #93c5fd; }
+    .cnt { font-size: 11px; background: var(--card); color: var(--mu); padding: 1px 6px; border-radius: 99px; }
+
+    /* 中央預覽區 */
+    .preview { flex: 1; padding: 18px; overflow-y: auto; display: flex; align-items: center; justify-content: center; }
+    .p-card {
+      width: 100%; max-width: 850px; background: rgba(18,26,36,0.92); border: 1px solid var(--bd);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    }
+    .p-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .p-badge { font-size: 12px; color: #93c5fd; background: rgba(59,130,246,0.14); padding: 4px 10px; border-radius: 99px; }
+    .p-tabs, .ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mu); }
+    .tab { background: var(--card); border: 1px solid var(--bd); color: var(--mu); padding: 4px 10px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+    .tab.active { background: var(--ac); border-color: var(--ac); color: #fff; }
+    .tab:hover { color: #fff; }
+    .p-body { min-height: 240px; display: flex; flex-direction: column; gap: 10px; }
+    .txt { font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+    .frame { width: 100%; height: 330px; border: 1px solid var(--bd); border-radius: 10px; background: #090e14; }
+    .code {
+      width: 100%; max-height: 330px; overflow: auto; background: #090e14; border: 1px solid var(--bd);
+      border-radius: 10px; padding: 12px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.5; color: #cbd5e1; white-space: pre;
+    }
+
+    /* 互動元件：3D / 音樂 / 像素 / 劇情 */
+    .stage { width: 100%; height: 310px; border-radius: 10px; border: 1px solid var(--bd); background: #080d14; cursor: grab; display: block; }
+    .stage:active { cursor: grabbing; }
+    .wave { width: 100%; height: 62px; background: #090e14; border: 1px solid var(--bd); border-radius: 8px; }
+    .seq { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; }
+    .seq-r { display: flex; align-items: center; gap: 4px; }
+    .seq-l { width: 62px; font-size: 12px; color: var(--tx); flex-shrink: 0; }
+    .seq-m { background: var(--card); border: 1px solid var(--bd); color: var(--mu); font-size: 11px; padding: 2px 6px; border-radius: 5px; cursor: pointer; margin-right: 4px; }
+    .seq-m.muted { border-color: var(--er); color: var(--er); }
+    .seq-c { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--bd); background: #0f1620; cursor: pointer; flex-shrink: 0; }
+    .seq-c.on { background: var(--ac); border-color: #93c5fd; }
+    .seq-c.play { outline: 2px solid var(--wa); }
+    .px-wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+    .px-grid { display: grid; grid-template-columns: repeat(16, 18px); grid-template-rows: repeat(16, 18px); border: 1px solid var(--bd); background: #090e14; cursor: crosshair; }
+    .px-c { width: 18px; height: 18px; border: 1px solid rgba(255,255,255,0.03); }
+    .pal { display: flex; flex-wrap: wrap; gap: 6px; max-width: 250px; }
+    .sw { width: 24px; height: 24px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+    .sw.active { border-color: #fff; }
+    .svg-p { width: 128px; height: 128px; border: 1px solid var(--bd); border-radius: 8px; background: #090e14; padding: 6px; }
+    .vn { background: #0c141f; border: 1px solid var(--bd); border-radius: 12px; padding: 18px; min-height: 210px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .vn-sp { font-size: 13px; font-weight: 700; color: #60a5fa; margin-bottom: 6px; }
+    .vn-ch { display: flex; flex-direction: column; gap: 8px; }
+    .vn-b { background: var(--card); border: 1px solid var(--bd); color: var(--tx); padding: 9px 12px; border-radius: 8px; text-align: left; cursor: pointer; }
+    .vn-b:hover { border-color: var(--ac); background: var(--hov); }
+    .tip { font-size: 12.5px; color: #fcd34d; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.28); border-radius: 8px; padding: 7px 10px; display: none; }
+    .fb-row { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--bd); font-size: 12px; }
+
+    /* 底部輸入框 */
+    .bottom { padding: 12px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .in-box { width: 100%; max-width: 850px; background: var(--panel); border: 1px solid var(--bd); border-radius: 12px; padding: 7px; display: flex; gap: 7px; align-items: center; }
+    .sel, .web-t { background: var(--card); color: var(--tx); border: 1px solid var(--bd); border-radius: 8px; padding: 9px 10px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .web-t { color: var(--mu); }
+    .web-t.active { background: rgba(16,185,129,0.16); border-color: var(--ok); color: #6ee7b7; }
+    .in { flex: 1; min-width: 90px; background: transparent; border: none; color: var(--tx); font-size: 14px; padding: 9px 6px; outline: none; }
+    .gen { background: var(--ac); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .gen:hover { background: var(--ach); }
+    .gen:disabled { opacity: 0.6; }
+    .stat { font-size: 12px; color: var(--mu); min-height: 16px; text-align: center; }
+    .foot-n { font-size: 11px; color: #56667a; }
+
+    /* 抽屜彈窗 */
+    .ov { display: none; position: fixed; inset: 0; background: rgba(5,9,15,0.72); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+    .ov.open { display: flex; }
+    .dw { width: 100%; max-width: 760px; max-height: 85vh; background: var(--panel); border: 1px solid var(--bd); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
+    .dw-h { padding: 13px 18px; border-bottom: 1px solid var(--bd); display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+    .dw-x { background: transparent; border: none; color: var(--mu); font-size: 20px; cursor: pointer; }
+    .dw-c { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.6; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 12px; }
+    .kpi b { display: block; font-size: 22px; margin-top: 4px; color: #fff; }
+    .bar { height: 6px; background: #0c131c; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar i { display: block; height: 100%; background: var(--ac); }
+    .lcard { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .ltop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: rgba(59,130,246,0.16); color: #93c5fd; }
+    .tag.ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .tag.warn { background: rgba(245,158,11,0.16); color: #fcd34d; }
+    .tag.bad { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .ff { display: flex; flex-direction: column; gap: 4px; }
+    .ff label { font-size: 12px; color: var(--mu); }
+    .fi { background: #0d141e; border: 1px solid var(--bd); color: var(--tx); border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; }
+    .info { background: rgba(59,130,246,0.09); border: 1px solid rgba(59,130,246,0.3); color: #bfdbfe; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
+    .warnbox { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.35); color: #fecaca; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); box-shadow: 12px 0 36px rgba(0,0,0,0.6); }
+      .m-close, .m-menu { display: inline-block; }
+      .pill { display: none; }
+      .in-box { flex-wrap: wrap; }
+      .in { width: 100%; order: -1; }
+      .px-grid { grid-template-columns: repeat(16, 15px); grid-template-rows: repeat(16, 15px); }
+      .px-c { width: 15px; height: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="s-head">
+      <div class="s-title">創作空間</div>
+      <button class="m-close" id="mClose">✕</button>
+    </div>
+    <div class="ws-list" id="wsList"></div>
+    <button class="add-ws" id="addWs">＋ 新增工作區</button>
+    <div class="s-foot">
+      <button class="g-btn" id="gLogin">☁️ 使用 Google 登入同步</button>
+      <div class="mini-row">
+        <button class="mini-btn" id="gSync" title="立即同步雲端">🔄 同步</button>
+        <button class="mini-btn" id="setBtn">⚙ 設定</button>
+        <button class="mini-btn" id="gOut" style="display:none">登出</button>
+      </div>
+      <div class="sync-msg" id="syncMsg">本機 IndexedDB 自動保存中</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-l">
+        <button class="m-menu" id="mMenu">☰</button>
+        <div class="brand">20 大功能 AI 創作教練</div>
+        <span class="pill" id="engPill">離線範本模式</span>
+      </div>
+      <div class="f-wrap">
+        <button class="f-btn" id="fBtn">📁 開啟資料夾</button>
+        <div class="f-menu" id="fMenu">
+          <div class="f-lbl" id="fTitle">細分資料夾</div>
+          <div class="f-item" data-v="gallery">🗂 作品庫（搜尋／預覽）<span class="cnt" id="c-gal">0</span></div>
+          <div class="f-item" data-v="resources">🧩 專案資源（拼接）<span class="cnt" id="c-res">0</span></div>
+          <div class="f-item" data-v="notes">💡 靈感筆記本<span class="cnt" id="c-not">0</span></div>
+          <div class="f-item" data-v="tasks">📝 待辦清單<span class="cnt" id="c-tsk">0</span></div>
+          <div class="f-item" data-v="eggs">🥚 彩蛋設計<span class="cnt" id="c-egg">0</span></div>
+          <div class="f-item" data-v="bugs">🐞 Bug 報告<span class="cnt" id="c-bug">0</span></div>
+          <div class="f-item" data-v="opts">⚡ 優化紀錄<span class="cnt" id="c-opt">0</span></div>
+          <div class="f-item" data-v="kb">🌐 聯網知識庫<span class="cnt" id="c-kb">0</span></div>
+          <div class="f-lbl">進階與系統工具</div>
+          <div class="f-item" data-v="dash">📊 後台總控制台</div>
+          <div class="f-item" data-v="readme">📘 README 自動說明書</div>
+          <div class="f-item" data-v="github">🚀 GitHub 發布檢查</div>
+          <div class="f-item" data-v="i18n">🌍 多國語言／分享包</div>
+          <div class="f-item" data-v="evo">🧬 自我進化經驗庫</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="preview">
+      <div class="p-card">
+        <div class="p-head">
+          <span class="p-badge" id="pBadge">目前工作區：太空冒險</span>
+          <div class="p-tabs" id="pTabs"></div>
+        </div>
+        <div class="p-body" id="pBody"></div>
+        <div class="tip" id="pTip"></div>
+        <div class="fb-row" id="fbRow">
+          <div class="ctrl">
+            <span>自我進化：</span>
+            <button class="tab" id="likeB">👍 喜歡風格</button>
+            <button class="tab" id="impB">✏️ 改進意見</button>
+          </div>
+          <div class="ctrl">
+            <button class="tab" id="undoB">⏪ 還原上一版</button>
+            <button class="tab" id="diffB">🔍 差異</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom">
+      <div class="in-box">
+        <select class="sel" id="mode">
+          <option value="寫程式">💻 寫程式</option>
+          <option value="3D 建模">🧊 3D 建模</option>
+          <option value="音樂創作">🎵 音樂創作</option>
+          <option value="繪圖設計">🎨 繪圖設計</option>
+          <option value="劇情創作">📖 劇情創作</option>
+        </select>
+        <button class="web-t" id="webT" title="開啟後，生成前會先搜尋公開百科並存入知識庫">🌐 聯網查資料</button>
+        <input class="in" id="promptIn" placeholder="輸入創意（試試：太空躲避遊戲、水晶塔、悲傷電子樂、可愛貓咪、egg）" />
+        <button class="gen" id="genBtn">開始生成</button>
+      </div>
+      <div class="stat" id="stat">背景待命中 · 右上角「開啟資料夾」可管理全部功能</div>
+      <div class="foot-n">GitHub Pages 前端 · 本機 IndexedDB ＋ Google 雲端硬碟雙重保存</div>
+    </footer>
+  </main>
+
+  <div class="ov" id="ov">
+    <div class="dw">
+      <div class="dw-h">
+        <span id="dwT">面板</span>
+        <button class="dw-x" id="dwX">✕</button>
+      </div>
+      <div class="dw-c" id="dwC"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const DRIVE_FILE = "AI_Creator_Coach_Data.json";
+  const SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const DB_NAME = "AICreatorCoachDB";
+  const SET_KEY = "ai_coach_set_v3";
+  const FENCE = String.fromCharCode(96).repeat(3);
+  const CS = "</" + "script>";
+
+  const $ = (id) => document.getElementById(id);
+  const tm = () => new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  const dtm = () => new Date().toLocaleString("zh-TW", { hour12: false });
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safe = (s) => String(s || "asset").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 26);
+  const dl = (d, n, m) => {
+    const b = d instanceof Blob ? d : new Blob([d], { type: m });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = n;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  };
+  const fenceGet = (t, l = "") => {
+    const m = String(t).match(new RegExp(FENCE + "(?:" + l + ")?\\s*([\\s\\S]*?)" + FENCE, "i"));
+    return m ? m[1].trim() : null;
+  };
+
+  const mkWs = () => ({ items: [], notes: [], tasks: [], eggs: [], bugs: [], opts: [], snaps: [], createdAt: dtm() });
+
+  let state = {
+    version: 2,
+    currentWorkspace: "太空冒險",
+    workspaces: {
+      "太空冒險": mkWs(),
+      "漫畫創作": mkWs(),
+      "電子音樂": mkWs()
+    },
+    knowledgeBase: [],
+    preferences: { likes: [], dislikes: [], styleHint: "深色科技" },
+    taskLogs: [],
+    updatedAt: Date.now()
+  };
+
+  let set = Object.assign(
+    { googleClientId: "", aiProvider: "offline", apiEndpoint: "", apiModel: "", apiKey: "", keepKey: true, webOn: false },
+    (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || "{}"); } catch { return {}; } })()
+  );
+
+  const saveSet = () => {
+    try {
+      const o = { ...set };
+      if (!o.keepKey) o.apiKey = "";
+      localStorage.setItem(SET_KEY, JSON.stringify(o));
+    } catch {}
+    updPill();
+  };
+
+  const updPill = () => {
+    $("engPill").textContent = (set.aiProvider === "offline" || !set.apiKey)
+      ? "離線範本模式"
+      : (set.aiProvider === "gemini" ? "已接 Gemini 格式" : "已接自訂 AI");
+    $("webT").classList.toggle("active", !!set.webOn);
+  };
+
+  function migrate(r) {
+    if (!r || typeof r !== "object") return state;
+    if (r.version === 2 && r.workspaces) {
+      Object.keys(r.workspaces).forEach((k) => { r.workspaces[k] = { ...mkWs(), ...r.workspaces[k] }; });
+      return {
+        ...state,
+        ...r,
+        knowledgeBase: Array.isArray(r.knowledgeBase) ? r.knowledgeBase : [],
+        preferences: { ...state.preferences, ...(r.preferences || {}) },
+        taskLogs: Array.isArray(r.taskLogs) ? r.taskLogs : []
+      };
+    }
+    const out = { ...state, workspaces: {}, version: 2, updatedAt: Date.now() };
+    Object.keys(r).forEach((k) => {
+      const o = r[k] || {};
+      const w = mkWs();
+      (o["專案資源（拼接）"] || []).forEach((t) => w.items.push({ id: uid(), mode: "寫程式", title: String(t).slice(0, 22), prompt: String(t), content: String(t), data: null, eb: "舊版匯入", ep: "Legacy", tags: ["舊版"], fav: false, createdAt: dtm() }));
+      (o["靈感筆記"] || []).forEach((t) => w.notes.push({ id: uid(), text: String(t), createdAt: dtm() }));
+      out.workspaces[k] = w;
+    });
+    if (!Object.keys(out.workspaces).length) out.workspaces["太空冒險"] = mkWs();
+    out.currentWorkspace = Object.keys(out.workspaces)[0];
+    return out;
+  }
+
+  const curWs = () => {
+    if (!state.workspaces[state.currentWorkspace]) {
+      const f = Object.keys(state.workspaces)[0] || "太空冒險";
+      if (!state.workspaces[f]) state.workspaces[f] = mkWs();
+      state.currentWorkspace = f;
+    }
+    return state.workspaces[state.currentWorkspace];
+  };
+
+  const log = (m) => {
+    state.taskLogs.unshift({ t: tm(), m });
+    if (state.taskLogs.length > 50) state.taskLogs.pop();
+  };
+
+  /* IndexedDB 本機永久存檔 */
+  let db = null;
+  const openDB = () => new Promise((r) => {
+    if (!window.indexedDB) return r(null);
+    try {
+      const q = indexedDB.open(DB_NAME, 1);
+      q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains("s")) q.result.createObjectStore("s"); };
+      q.onsuccess = () => r(q.result);
+      q.onerror = () => r(null);
+    } catch { r(null); }
+  });
+
+  const saveDB = () => {
+    state.updatedAt = Date.now();
+    try {
+      if (db) db.transaction("s", "readwrite").objectStore("s").put(state, "app");
+      else localStorage.setItem("ai_coach_fb", JSON.stringify(state));
+    } catch {}
+    updCnt();
+  };
+
+  const loadDB = async () => {
+    db = await openDB();
+    return new Promise((r) => {
+      try {
+        if (db) {
+          const q = db.transaction("s", "readonly").objectStore("s").get("app");
+          q.onsuccess = () => r(q.result || null);
+          q.onerror = () => r(null);
+        } else {
+          const x = localStorage.getItem("ai_coach_fb");
+          r(x ? JSON.parse(x) : null);
+        }
+      } catch { r(null); }
+    });
+  };
+
+  /* Google 登入與雲端硬碟同步 */
+  let tok = null, fid = null, syncT = null;
+  const smsg = (m, c = "") => { $("syncMsg").textContent = m; $("syncMsg").className = "sync-msg" + (c ? " " + c : ""); };
+  const sched = () => { saveDB(); if (tok) { clearTimeout(syncT); syncT = setTimeout(saveDrive, 900); } };
+
+  $("gLogin").onclick = () => {
+    const cid = set.googleClientId.trim();
+    if (!cid) return openSettings("請先填入公開的 Google OAuth 用戶端 ID 再按登入。");
+    if (!window.google || !google.accounts) return smsg("Google 元件載入中，請稍候", "warn");
+    google.accounts.oauth2.initTokenClient({
+      client_id: cid,
+      scope: SCOPE,
+      callback: async (r) => {
+        if (r.error) return smsg("登入取消或失敗", "warn");
+        tok = r.access_token;
+        $("gLogin").textContent = "☁️ 已連線 Google 雲端";
+        $("gOut").style.display = "inline-block";
+        smsg("讀取雲端中...", "ok");
+        await loadDrive();
+      }
+    }).requestAccessToken();
+  };
+
+  $("gOut").onclick = () => {
+    tok = null; fid = null;
+    $("gLogin").textContent = "☁️ 使用 Google 登入同步";
+    $("gOut").style.display = "none";
+    smsg("已登出（本機仍保存）");
+  };
+
+  $("gSync").onclick = () => tok ? saveDrive() : smsg("請先登入 Google", "warn");
+
+  async function loadDrive() {
+    try {
+      const q = encodeURIComponent(`name='${DRIVE_FILE}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, { headers: { Authorization: `Bearer ${tok}` } });
+      if (!res.ok) throw new Error("Drive list error");
+      const d = await res.json();
+      if (d.files && d.files.length) {
+        fid = d.files[0].id;
+        const fr = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`, { headers: { Authorization: `Bearer ${tok}` } });
+        if (!fr.ok) throw new Error("Drive read error");
+        const rem = migrate(await fr.json());
+        if ((rem.updatedAt || 0) >= (state.updatedAt || 0) || !curWs().items.length) {
+          state = rem; saveDB(); renderWs(); smsg("✅ 已載入雲端存檔", "ok");
+        } else {
+          await saveDrive();
+        }
+      } else {
+        await saveDrive();
+      }
+    } catch {
+      smsg("讀取雲端失敗，請確認授權網址與 API 設定", "warn");
+    }
+  }
+
+  async function saveDrive() {
+    if (!tok) return;
+    try {
+      smsg("同步中...", "ok");
+      const body = JSON.stringify(state, null, 2);
+      if (!fid) {
+        const fd = new FormData();
+        fd.append("metadata", new Blob([JSON.stringify({ name: DRIVE_FILE, mimeType: "application/json" })], { type: "application/json" }));
+        fd.append("file", new Blob([body], { type: "application/json" }));
+        const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+          method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd
+        });
+        if (!res.ok) throw new Error("Upload error");
+        fid = (await res.json()).id;
+      } else {
+        const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media`, {
+          method: "PATCH", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body
+        });
+        if (!res.ok) throw new Error("Patch error");
+      }
+      smsg(`✅ 已同步雲端 (${tm()})`, "ok");
+    } catch {
+      smsg("雲端同步失敗（本機已保存）", "warn");
+    }
+  }
+
+  /* 背景 Web Worker 品質檢查 */
+  const wSrc = `
+    self.onmessage = e => {
+      const { mode, content, data, prompt, st } = e.data;
+      const bugs = [], opts = [], t = String(content || "");
+      if (!prompt || prompt.length < 2) bugs.push({ level: "普通", msg: "指令過短，可能不夠精準", src: "找碴測試" });
+      if (mode === "寫程式") {
+        if (/while\\s*\\(\\s*true\\s*\\)/i.test(t)) bugs.push({ level: "嚴重", msg: "偵測到潛在無限迴圈 while(true)", src: "靜態分析" });
+        if (t.includes("<script") && !t.includes("</" + "script>")) bugs.push({ level: "嚴重", msg: "script 標籤可能未閉合", src: "靜態分析" });
+        opts.push("已於 sandbox iframe 安全隔離執行");
+      } else if (mode === "劇情創作" && data && data.scenes) {
+        const ids = new Set(data.scenes.map(s => s.id));
+        data.scenes.forEach(s => (s.choices || []).forEach(c => {
+          if (c.next && !ids.has(c.next)) bugs.push({ level: "嚴重", msg: "選項「" + c.label + "」指向不存在場景", src: "劇情檢查" });
+        }));
+        opts.push("已驗證 " + data.scenes.length + " 個劇情節點");
+      } else if (mode === "3D 建模" && data && data.faces) {
+        const m = data.vertices.length;
+        data.faces.forEach((f, i) => { if (f.some(v => v < 0 || v >= m)) bugs.push({ level: "嚴重", msg: "第 " + (i + 1) + " 面頂點索引異常", src: "網格檢查" }); });
+        opts.push("網格檢查完成：頂點 " + m + "、面 " + data.faces.length);
+      } else if (mode === "音樂創作" && data && data.tracks) {
+        const n = Object.values(data.tracks).flat().filter(Boolean).length;
+        if (!n) bugs.push({ level: "普通", msg: "音軌沒有任何發聲格", src: "音軌檢查" });
+        opts.push("音軌分析完成（發聲格：" + n + "）");
+      } else if (mode === "繪圖設計") {
+        opts.push("已完成 16×16 網格與 SVG 向量檢查");
+      }
+      const tip = st.code && !st.music
+        ? "💡 主動建議：這空間有程式了，要不要切換「音樂創作」配一首 BGM？"
+        : (st.story && !st.art ? "💡 主動建議：已寫好劇本，試試用「繪圖設計」幫主角畫像素頭像！" : "💡 主動建議：點右上角「📁 開啟資料夾 → README」可一鍵產生專案介紹！");
+      self.postMessage({ bugs, opts, tip });
+    };
+  `;
+
+  let wk = null;
+  try { wk = new Worker(URL.createObjectURL(new Blob([wSrc], { type: "application/javascript" }))); } catch {}
+
+  function runQA(it) {
+    const w = curWs();
+    const st = {
+      code: w.items.filter((x) => x.mode === "寫程式").length,
+      music: w.items.filter((x) => x.mode === "音樂創作").length,
+      story: w.items.filter((x) => x.mode === "劇情創作").length,
+      art: w.items.filter((x) => x.mode === "繪圖設計").length
+    };
+    const done = ({ bugs, opts, tip }) => {
+      bugs.forEach((b) => w.bugs.unshift({ id: uid(), ...b, t: tm() }));
+      opts.forEach((m) => w.opts.unshift({ id: uid(), m, t: tm() }));
+      if (tip) { $("pTip").textContent = tip; $("pTip").style.display = "block"; }
+      log(`QA 完成 (${it.mode}): ${bugs.length} 提醒 / ${opts.length} 優化`);
+      sched();
+    };
+    if (wk) { wk.onmessage = (e) => done(e.data); wk.postMessage({ mode: it.mode, content: it.content, data: it.data, prompt: it.prompt, st }); }
+    else done({ bugs: [], opts: ["已完成基本檢查"], tip: "💡 可開啟右上角資料夾查看全部紀錄。" });
+  }
+
+  /* 聯網查公開百科（免金鑰） */
+  async function fetchKB(q) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 6000);
+    try {
+      const sRes = await fetch(`https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q.slice(0, 50))}&utf8=&format=json&srlimit=2&origin=*`, { signal: ac.signal });
+      if (!sRes.ok) throw new Error("Search failed");
+      const s = await sRes.json();
+      const hits = (s.query && s.query.search) || [];
+      if (!hits.length) { clearTimeout(t); return []; }
+      const pRes = await fetch(`https://zh.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&pageids=${hits.map((h) => h.pageid).join("|")}&format=json&origin=*`, { signal: ac.signal });
+      const p = await pRes.json();
+      const out = Object.values((p.query && p.query.pages) || {})
+        .map((x) => ({ id: uid(), title: x.title || q, src: "公開百科", sum: String(x.extract || "").slice(0, 260), at: dtm() }))
+        .filter((x) => x.sum);
+      out.forEach((r) => { if (!state.knowledgeBase.some((k) => k.title === r.title)) state.knowledgeBase.unshift(r); });
+      if (state.knowledgeBase.length > 40) state.knowledgeBase.length = 40;
+      clearTimeout(t);
+      return out;
+    } catch { clearTimeout(t); return []; }
+  }
+
+  /* 外部 AI API 呼叫（只有使用者自己填了 Endpoint / Model / Key 才會啟用） */
+  async function callAI(mode, prompt, kb) {
+    const sys = `你是繁中全能 AI 創作教練。偏好:${state.preferences.styleHint}；喜歡:${state.preferences.likes.slice(-4).join("、") || "無"}；避免:${state.preferences.dislikes.slice(-4).join("、") || "無"}；參考:${kb.map((k) => k.title + ":" + k.sum).join("/") || "無"}。模式:${mode}。寫程式請輸出完整單檔 HTML 並包在程式碼區塊；劇情創作請輸出 JSON {"scenes":[{"id":"s1","speaker":"","text":"","choices":[{"label":"","next":"s2"}]}]}。`;
+    const { apiKey: k, apiModel: m, apiEndpoint: ep, aiProvider: pv } = set;
+    if (!k || !m || !ep) throw new Error("API 設定未填寫完整");
+    if (pv === "openai") {
+      const res = await fetch(ep, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${k}` },
+        body: JSON.stringify({ model: m, messages: [{ role: "system", content: sys }, { role: "user", content: prompt }] })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json();
+      return j.choices?.[0]?.message?.content || "";
+    }
+    const url = ep.includes("{MODEL}") ? ep.replace("{MODEL}", encodeURIComponent(m)) : ep;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
+    return j.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  }
+
+  /* 離線範本引擎（未接 AI 時可直接試玩互動成品） */
+  const PALS = [
+    ["#090e14", "#38bdf8", "#1d4ed8", "#e2e8f0", "#f59e0b", "#ef4444", "#10b981", "#a855f7"],
+    ["#120b1f", "#f472b6", "#22d3ee", "#fef08a", "#c084fc", "#fb7185", "#34d399", "#f8fafc"],
+    ["#111811", "#4ade80", "#166534", "#fde047", "#b45309", "#f8fafc", "#94a3b8", "#ef4444"],
+    ["#1f1712", "#f59e0b", "#b45309", "#fef3c7", "#78350f", "#fb7185", "#60a5fa", "#e5e7eb"]
+  ];
+
+  function mkMesh(type, name) {
+    if (type === "ship") {
+      return {
+        name: name || "星際飛船", color: "#38bdf8",
+        vertices: [[0,0,2.2],[-0.8,0.2,0],[0.8,0.2,0],[0,0.6,-0.2],[0,-0.3,0],[-2.1,-0.1,-1],[2.1,-0.1,-1],[0,0.2,-1.5],[0,1,-1.4]],
+        faces: [[0,1,3],[0,3,2],[0,4,1],[0,2,4],[1,7,3],[2,3,7],[1,4,7],[2,7,4],[1,5,7],[2,7,6],[3,8,7],[1,5,4],[2,4,6]]
+      };
+    }
+    if (type === "crystal") {
+      const v = [[0,2.2,0],[0,-2,0]], f = [];
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        v.push([Math.cos(a) * 1.1, 0.3, Math.sin(a) * 1.1], [Math.cos(a + 0.2) * 0.9, -0.5, Math.sin(a + 0.2) * 0.9]);
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = 2 + i * 2, b = 2 + ((i + 1) % 6) * 2;
+        f.push([0,a,b],[a,a+1,b],[b,a+1,b+1],[1,b+1,a+1]);
+      }
+      return { name: name || "能量水晶塔", color: "#a78bfa", vertices: v, faces: f };
+    }
+    if (type === "bot") {
+      const bx = (oy, sx, sy, sz, o) => ({
+        v: [[-sx,-sy+oy,-sz],[sx,-sy+oy,-sz],[sx,sy+oy,-sz],[-sx,sy+oy,-sz],[-sx,-sy+oy,sz],[sx,-sy+oy,sz],[sx,sy+oy,sz],[-sx,sy+oy,sz]],
+        f: [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[2,6,7],[2,7,3],[0,3,7],[0,7,4],[1,5,6],[1,6,2]].map((t) => t.map((i) => i + o))
+      });
+      const a = bx(-0.2, 0.8, 0.9, 0.5, 0), b = bx(1.2, 0.55, 0.45, 0.45, 8);
+      return { name: name || "方塊機器人", color: "#34d399", vertices: [...a.v, ...b.v], faces: [...a.f, ...b.f] };
+    }
+    return {
+      name: name || "浮空星球", color: "#60a5fa",
+      vertices: [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],[0,1.85,0],[0,-1.85,0]],
+      faces: [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[2,6,7],[2,7,3],[0,3,7],[0,7,4],[1,5,6],[1,6,2],[8,2,3],[8,6,2],[8,7,6],[8,3,7],[9,1,0],[9,5,1],[9,4,5],[9,0,4]]
+    };
+  }
+
+  function mkPixel(k) {
+    const g = Array.from({ length: 16 }, () => Array(16).fill(0));
+    const d = (pts, c) => pts.forEach(([r, co]) => { if (g[r] && co >= 0 && co < 16) g[r][co] = c; });
+    if (k === "cat") {
+      d([[3,3],[3,4],[4,3],[4,4],[4,5],[3,11],[3,12],[4,10],[4,11],[4,12]], 3);
+      for (let r = 5; r <= 12; r++) for (let c = 3; c <= 12; c++) g[r][c] = 3;
+      g[5][3] = g[5][12] = g[12][3] = g[12][12] = 0;
+      d([[7,5],[7,6],[7,9],[7,10]], 1);
+      d([[9,7],[9,8],[8,4],[8,11]], 5);
+      d([[10,6],[10,9],[11,7],[11,8]], 4);
+    } else if (k === "rocket") {
+      d([[2,7],[2,8],[3,6],[3,7],[3,8],[3,9]], 5);
+      for (let r = 4; r <= 11; r++) for (let c = 6; c <= 9; c++) g[r][c] = 3;
+      d([[6,7],[6,8],[7,7],[7,8]], 1);
+      d([[9,4],[9,5],[10,4],[10,5],[11,5],[9,10],[9,11],[10,10],[10,11],[11,10]], 2);
+      d([[12,7],[12,8],[13,6],[13,7],[13,8],[13,9],[14,7],[14,8]], 4);
+    } else {
+      for (let r = 2; r <= 13; r++) for (let c = 2; c <= 13; c++) g[r][c] = (r === 2 || r === 13 || c === 2 || c === 13) ? 1 : ((r + c) % 4 === 0 ? 2 : 0);
+      d([[6,6],[6,9],[9,6],[9,9],[7,7],[7,8],[8,7],[8,8]], 4);
+      d([[4,7],[4,8],[11,7],[11,8],[7,4],[8,4],[7,11],[8,11]], 3);
+    }
+    return g;
+  }
+
+  function offline(mode, p, kb) {
+    const kn = kb.length ? "\n\n🌐 參考知識：" + kb.map((x) => x.title).join("、") : "";
+    if (mode === "寫程式") {
+      if (/時鐘|計時|番茄|倒數/.test(p)) {
+        return {
+          title: p.slice(0, 18),
+          content: `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a121c;color:#e6edf3;font-family:sans-serif}h1{font-size:54px;margin:10px;color:#60a5fa}button{margin:6px;padding:10px 18px;border:none;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer}.alt{background:#1e293b}</style></head><body><div>${esc(p)}</div><h1 id="t">25:00</h1><div><button id="s">開始</button><button class="alt" id="r">重設</button></div><script>const t=document.getElementById('t'),s=document.getElementById('s'),r=document.getElementById('r');let sec=1500,iv=null;const show=()=>t.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');s.onclick=()=>{if(iv){clearInterval(iv);iv=null;s.textContent='繼續';return}s.textContent='暫停';iv=setInterval(()=>{if(sec>0){sec--;show()}else{clearInterval(iv);s.textContent='完成!'}},1000)};r.onclick=()=>{clearInterval(iv);iv=null;sec=1500;show();s.textContent='開始'};${CS}</body></html>`,
+          data: null, eb: "每秒用 setInterval 扣 1 秒並格式化成分:秒。", ep: "單一狀態 sec + clearInterval 防止重複計時器。"
+        };
+      }
+      if (/遊戲|太空|躲避|飛船|球|闖關/.test(p)) {
+        return {
+          title: p.slice(0, 18),
+          content: `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#060a10;color:#fff;font-family:sans-serif;overflow:hidden}canvas{display:block}#hud{position:fixed;top:10px;left:14px;cursor:pointer;color:#60a5fa}#tip{position:fixed;bottom:10px;width:100%;text-align:center;font-size:12px;color:#8b9bb0}</style></head><body><div id="hud">分數: 0</div><div id="tip">滑鼠或左右鍵躲隕石 · 彩蛋：連點分數 5 下</div><canvas id="c"></canvas><script>const c=document.getElementById('c'),hud=document.getElementById('hud'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;let px=c.width/2,sc=0,ck=0,sh=false,dead=false,rk=[];c.onpointermove=e=>px=e.clientX;addEventListener('keydown',e=>{if(e.key==='ArrowLeft')px-=28;if(e.key==='ArrowRight')px+=28;if(dead&&e.key===' ')rs()});hud.onclick=()=>{ck++;if(ck>=5)sh=true};const rs=()=>{sc=0;rk=[];dead=false};c.onclick=()=>{if(dead)rs()};function lp(){x.fillStyle='rgba(6,10,16,.35)';x.fillRect(0,0,c.width,c.height);if(!dead){if(Math.random()<.08)rk.push({x:Math.random()*c.width,y:-15,r:10+Math.random()*14,v:3+Math.random()*4});sc++;x.fillStyle=sh?'hsl('+(sc*6%360)+',90%,60%)':'#60a5fa';x.beginPath();x.moveTo(px,c.height-62);x.lineTo(px-14,c.height-34);x.lineTo(px+14,c.height-34);x.closePath();x.fill();rk.forEach(r=>{r.y+=r.v;x.fillStyle='#94a3b8';x.beginPath();x.arc(r.x,r.y,r.r,0,6.28);x.fill();if(!sh&&Math.hypot(r.x-px,r.y-(c.height-44))<r.r+10)dead=true});rk=rk.filter(r=>r.y<c.height+30);hud.textContent=(sh?'🛡 ':'')+'分數: '+sc}else{x.fillStyle='#fff';x.font='22px sans-serif';x.textAlign='center';x.fillText('撞到了！分數 '+sc+'（點擊重玩）',c.width/2,c.height/2)}requestAnimationFrame(lp)}lp();${CS}</body></html>`,
+          data: null, eb: "每幀更新隕石位置，用兩點距離判斷碰撞；連點分數 5 次有護盾彩蛋。", ep: "requestAnimationFrame 搭配半透明殘影清屏與 Math.hypot 圓形碰撞。"
+        };
+      }
+      return {
+        title: p.slice(0, 18),
+        content: `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#080d14;overflow:hidden;font-family:sans-serif;color:#fff}h2{position:fixed;top:12px;left:16px;font-size:16px;color:#60a5fa;pointer-events:none}p{position:fixed;bottom:10px;left:16px;font-size:12px;color:#8b9bb0;pointer-events:none}</style></head><body><h2>${esc(p)}</h2><p>滑動或點擊畫面產生互動粒子</p><canvas id="c"></canvas><script>const c=document.getElementById('c'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const pts=[];const b=(px,py,n)=>{for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=1+Math.random()*4;pts.push({x:px,y:py,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:60,h:190+Math.random()*80})}};c.onpointermove=e=>b(e.clientX,e.clientY,2);c.onclick=e=>b(e.clientX,e.clientY,22);b(c.width/2,c.height/2,32);function t(){x.fillStyle='rgba(8,13,20,.22)';x.fillRect(0,0,c.width,c.height);for(let i=pts.length-1;i>=0;i--){const q=pts[i];q.x+=q.vx;q.y+=q.vy;q.l--;x.fillStyle='hsla('+q.h+',90%,65%,'+(q.l/60)+')';x.beginPath();x.arc(q.x,q.y,3,0,6.28);x.fill();if(q.l<=0)pts.splice(i,1)}requestAnimationFrame(t)}t();${CS}</body></html>`,
+        data: null, eb: "滑鼠移動時在游標位置產生會淡出的光點粒子。", ep: "倒序遍歷粒子陣列避免 splice 漏項。"
+      };
+    }
+    if (mode === "3D 建模") {
+      const tp = /飛船|太空船|戰機/.test(p) ? "ship" : (/塔|水晶|鑽/.test(p) ? "crystal" : (/機器人|方塊/.test(p) ? "bot" : "planet"));
+      const m = mkMesh(tp, p.slice(0, 18));
+      return { title: m.name, content: `3D 模型：${m.name}\n頂點 ${m.vertices.length} · 面 ${m.faces.length}${kn}`, data: m, eb: "用一堆空間座標連成三角形，滑鼠拖曳就是在轉角度。", ep: "X/Y 旋轉矩陣 + 透視投影 + Z 排序平面著色。" };
+    }
+    if (mode === "音樂創作") {
+      const sad = /悲傷|神秘|夜|太空/.test(p);
+      const fast = /電子|熱血|快|戰鬥/.test(p);
+      const bpm = fast ? 132 : (sad ? 94 : 112);
+      const scale = sad ? "A 小調" : (fast ? "D 小調" : "C 大調");
+      const tracks = sad
+        ? { melody:[1,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0], chord:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0], bass:[1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0], drum:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0] }
+        : (fast
+          ? { melody:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,0,1], chord:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], bass:[1,1,0,1,1,0,1,0,1,1,0,1,1,0,1,1], drum:[1,0,1,0,1,0,1,0,1,0,1,0,1,1,1,0] }
+          : { melody:[1,0,1,0,0,1,0,1,1,0,0,1,0,1,0,0], chord:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0], bass:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0], drum:[1,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0] });
+      const freqs = sad
+        ? [220,261.6,329.6,293.6,220,246.9,329.6,392,261.6,293.6,329.6,261.6,246.9,220,196,220]
+        : (fast
+          ? [293.6,349.2,440,392,293.6,523.2,440,349.2,293.6,349.2,440,587.3,523.2,440,392,349.2]
+          : [261.6,329.6,392,440,392,329.6,293.6,329.6,261.6,392,523.2,440,392,329.6,293.6,261.6]);
+      return { title: `${p.slice(0, 14)} (${bpm}BPM)`, content: `編曲：${scale} · ${bpm} BPM${kn}`, data: { bpm, scale, tracks, freqs, mutes: { melody: false, chord: false, bass: false, drum: false } }, eb: "16 拍循環音序器，亮起來的格子就會發聲。", ep: "Web Audio OscillatorNode 即時合成與 OfflineAudioContext WAV 輸出。" };
+    }
+    if (mode === "繪圖設計") {
+      const k = /貓|愛心|可愛|狗/.test(p) ? "cat" : (/船|火箭|太空|星/.test(p) ? "rocket" : "badge");
+      return { title: `${p.slice(0, 16)} (像素圖)`, content: `16×16 像素圖已就緒，可點格子修改並換色盤。${kn}`, data: { grid: mkPixel(k), palIdx: 0 }, eb: "每格存色盤編號，一鍵換色盤整張風格秒變。", ep: "Indexed Palette 結構搭配 crispEdges SVG 輸出。" };
+    }
+    const scenes = [
+      { id: "s1", speaker: "旁白", text: `「${p}」的冒險開始了。${kb[0] ? "（結合：" + kb[0].title + "）" : "前方出現一條岔路。"}`, choices: [{ label: "走進發光的左通道", next: "s2" }, { label: "檢查牆上的符號", next: "s3" }] },
+      { id: "s2", speaker: "嚮導", text: "這裡藏著神秘裝置，要現在啟動嗎？", choices: [{ label: "立刻啟動", next: "s4" }, { label: "回去看符號", next: "s3" }] },
+      { id: "s3", speaker: "分析儀", text: "牆上寫著：『好作品都藏著一個彩蛋。』", choices: [{ label: "輸入靈感密碼", next: "s5" }, { label: "回通道啟動裝置", next: "s4" }] },
+      { id: "s4", speaker: "旁白", text: "藍光點亮了整個空間，這就是結局 A！", choices: [{ label: "重讀", next: "s1" }] },
+      { id: "s5", speaker: "彩蛋守護者", text: "恭喜發現隱藏結局 B！已自動寫進彩蛋資料夾。", choices: [{ label: "重讀", next: "s1" }] }
+    ];
+    return { title: `${p.slice(0, 16)} (劇本)`, content: JSON.stringify({ scenes }, null, 2), data: { scenes }, eb: "每個選項連向對應的場景編號。", ep: "有向圖節點結構，背景會自動檢查死胡同。" };
+  }
+
+  /* 預覽區控制器 */
+  let curItem = null, animId = null, mTimer = null, actx = null;
+  const stop = () => {
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    if (mTimer) { clearInterval(mTimer); mTimer = null; }
+  };
+
+  function showWelcome() {
+    stop();
+    curItem = null;
+    $("pBadge").textContent = `目前工作區：${state.currentWorkspace}`;
+    $("pTabs").innerHTML = "";
+    $("fbRow").style.display = "none";
+    $("pTip").style.display = "none";
+    const w = curWs();
+    $("pBody").innerHTML = `<div class="txt">歡迎來到「${esc(state.currentWorkspace)}」！
+目前已有：${w.items.length} 件作品 · ${w.notes.length} 則筆記 · ${w.bugs.length} 筆提醒。
+
+在下方選好模式並輸入創意，就會直接呈現可互動的範本成品；點左上角「⚙ 設定」可填入自己的 API 資訊升級成真 AI。
+點右上角「📁 開啟資料夾」可打開作品庫、總控制台與所有工具。</div>`;
+  }
+
+  function showItem(it, tab = "preview") {
+    stop();
+    curItem = it;
+    $("pBadge").textContent = `${state.currentWorkspace} · ${it.mode} · ${it.title}`;
+    $("fbRow").style.display = "flex";
+    $("pTabs").innerHTML = "";
+    [["preview", "預覽成品"], ["code", "原始資料"], ["eb", "白話教學"], ["ep", "進階原理"]].forEach(([k, l]) => {
+      const b = document.createElement("button");
+      b.className = "tab" + (tab === k ? " active" : "");
+      b.textContent = l;
+      b.onclick = () => showItem(it, k);
+      $("pTabs").appendChild(b);
+    });
+    const body = $("pBody");
+    body.innerHTML = "";
+    if (tab === "code") {
+      const p = document.createElement("div"); p.className = "code"; p.textContent = it.content;
+      const cp = document.createElement("button"); cp.className = "tab"; cp.textContent = "📋 複製";
+      cp.onclick = () => { navigator.clipboard?.writeText(it.content); cp.textContent = "✅ 已複製"; };
+      body.append(p, cp);
+      return;
+    }
+    if (tab === "eb" || tab === "ep") {
+      const d = document.createElement("div"); d.className = "info";
+      d.textContent = (tab === "eb" ? "📖 白話拆解：" : "⚙️ 進階原理：") + (it[tab] || "");
+      body.appendChild(d);
+      return;
+    }
+    if (it.mode === "寫程式") {
+      const hs = fenceGet(it.content, "html") || it.content;
+      const fr = document.createElement("iframe");
+      fr.className = "frame";
+      fr.setAttribute("sandbox", "allow-scripts");
+      const br = `<script>addEventListener('error',e=>parent.postMessage({t:'pe',m:e.message||'Error'},'*'))${CS}`;
+      fr.srcdoc = hs.includes("<head>") ? hs.replace("<head>", "<head>" + br) : br + hs;
+      const row = document.createElement("div"); row.className = "ctrl";
+      const db = document.createElement("button"); db.className = "tab"; db.textContent = "⬇ 下載 HTML";
+      db.onclick = () => dl(hs, safe(it.title) + ".html", "text/html");
+      row.append("🔒 sandbox 安全隔離執行", db);
+      body.append(fr, row);
+      return;
+    }
+    if (it.mode === "3D 建模" && it.data?.vertices) return mount3D(body, it.data);
+    if (it.mode === "音樂創作" && it.data?.tracks) return mountMusic(body, it);
+    if (it.mode === "繪圖設計" && it.data?.grid) return mountPixel(body, it);
+    if (it.mode === "劇情創作" && it.data?.scenes) return mountStory(body, it);
+    const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = it.content; body.appendChild(tx);
+  }
+
+  function mount3D(c, m) {
+    const cv = document.createElement("canvas"); cv.className = "stage"; c.appendChild(cv);
+    let rx = 0.35, ry = -0.5, z = 145, wire = false, spin = true, drag = false, lx = 0, ly = 0;
+    const row = document.createElement("div"); row.className = "ctrl";
+    const wb = document.createElement("button"); wb.className = "tab"; wb.textContent = "線框檢查";
+    wb.onclick = () => { wire = !wire; wb.classList.toggle("active", wire); };
+    const sb = document.createElement("button"); sb.className = "tab active"; sb.textContent = "自動旋轉";
+    sb.onclick = () => { spin = !spin; sb.classList.toggle("active", spin); };
+    const ob = document.createElement("button"); ob.className = "tab"; ob.textContent = "⬇ 匯出 .obj";
+    ob.onclick = () => dl([`# ${m.name}`, ...m.vertices.map((v) => `v ${v.join(" ")}`), ...m.faces.map((f) => `f ${f.map((i) => i + 1).join(" ")}`)].join("\n"), safe(m.name) + ".obj", "text/plain");
+    row.append(`拖曳旋轉／滾輪縮放 · 頂點 ${m.vertices.length}`, wb, sb, ob);
+    c.appendChild(row);
+    cv.onpointerdown = (e) => { drag = true; spin = false; sb.classList.remove("active"); lx = e.clientX; ly = e.clientY; cv.setPointerCapture?.(e.pointerId); };
+    cv.onpointerup = () => { drag = false; };
+    cv.onpointerleave = () => { drag = false; };
+    cv.onpointermove = (e) => { if (!drag) return; ry += (e.clientX - lx) * 0.012; rx += (e.clientY - ly) * 0.012; lx = e.clientX; ly = e.clientY; };
+    cv.onwheel = (e) => { e.preventDefault(); z = Math.max(60, Math.min(280, z - e.deltaY * 0.12)); };
+    const ctx = cv.getContext("2d");
+    const hx = (m.color || "#38bdf8").replace("#", "");
+    const br = parseInt(hx.slice(0, 2), 16) || 56, bg = parseInt(hx.slice(2, 4), 16) || 189, bb = parseInt(hx.slice(4, 6), 16) || 248;
+    const f = () => {
+      const r = cv.getBoundingClientRect();
+      if (r.width > 0 && cv.width !== Math.floor(r.width)) { cv.width = Math.floor(r.width); cv.height = 310; }
+      const W = cv.width, H = cv.height;
+      ctx.fillStyle = "#080d14"; ctx.fillRect(0, 0, W, H);
+      if (spin) ry += 0.009;
+      const pr = m.vertices.map(([x, y, zz]) => {
+        const x1 = x * Math.cos(ry) + zz * Math.sin(ry), z1 = -x * Math.sin(ry) + zz * Math.cos(ry);
+        const y2 = y * Math.cos(rx) - z1 * Math.sin(rx), z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+        const s = 3.6 / (3.6 + z2 + 2.6);
+        return [W / 2 + x1 * s * z, H / 2 - y2 * s * z, x1, y2, z2];
+      });
+      m.faces.map((fc) => ({ p0: pr[fc[0]], p1: pr[fc[1]], p2: pr[fc[2]], z: (pr[fc[0]][4] + pr[fc[1]][4] + pr[fc[2]][4]) / 3 }))
+        .sort((a, b) => b.z - a.z)
+        .forEach(({ p0, p1, p2 }) => {
+          const ux = p1[2] - p0[2], uy = p1[3] - p0[3], uz = p1[4] - p0[4];
+          const vx = p2[2] - p0[2], vy = p2[3] - p0[3], vz = p2[4] - p0[4];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const ln = Math.hypot(nx, ny, nz) || 1;
+          const lt = Math.min(1, 0.25 + Math.abs((nx * 0.4 + ny * 0.7 - nz * 0.6) / ln) * 0.85);
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
+          if (!wire) { ctx.fillStyle = `rgb(${Math.round(br * lt)},${Math.round(bg * lt)},${Math.round(bb * lt)})`; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.stroke(); }
+          else { ctx.strokeStyle = "#38bdf8"; ctx.stroke(); }
+        });
+      animId = requestAnimationFrame(f);
+    };
+    animId = requestAnimationFrame(f);
+  }
+
+  const getAC = () => {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  };
+
+  function trig(ctx, dst, tk, fq, t, dur) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    if (tk === "drum") {
+      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.11);
+      g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.14);
+      return;
+    }
+    o.type = tk === "bass" ? "sawtooth" : (tk === "chord" ? "triangle" : "sine");
+    o.frequency.setValueAtTime(tk === "bass" ? fq * 0.5 : (tk === "chord" ? fq * 0.75 : fq), t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(tk === "melody" ? 0.18 : 0.1, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(dst); o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function mountMusic(c, it) {
+    const m = it.data;
+    const lbls = { melody: "主旋律", chord: "和弦", bass: "貝斯", drum: "鼓組" };
+    const wv = document.createElement("canvas"); wv.className = "wave"; c.appendChild(wv);
+    const gr = document.createElement("div"); gr.className = "seq";
+    const refs = { melody: [], chord: [], bass: [], drum: [] };
+    Object.keys(lbls).forEach((tk) => {
+      const r = document.createElement("div"); r.className = "seq-r";
+      const l = document.createElement("span"); l.className = "seq-l"; l.textContent = lbls[tk];
+      const mb = document.createElement("button"); mb.className = "seq-m" + (m.mutes[tk] ? " muted" : "");
+      mb.textContent = m.mutes[tk] ? "靜音" : "開聲";
+      mb.onclick = () => { m.mutes[tk] = !m.mutes[tk]; mb.classList.toggle("muted", m.mutes[tk]); mb.textContent = m.mutes[tk] ? "靜音" : "開聲"; sched(); };
+      r.append(l, mb);
+      m.tracks[tk].forEach((v, i) => {
+        const ce = document.createElement("div"); ce.className = "seq-c" + (v ? " on" : "");
+        ce.onclick = () => { m.tracks[tk][i] = m.tracks[tk][i] ? 0 : 1; ce.classList.toggle("on", !!m.tracks[tk][i]); sched(); };
+        refs[tk].push(ce); r.appendChild(ce);
+      });
+      gr.appendChild(r);
+    });
+    c.appendChild(gr);
+    const ct = document.createElement("div"); ct.className = "ctrl";
+    const pb = document.createElement("button"); pb.className = "tab active"; pb.textContent = "▶ 播放循環";
+    const bl = document.createElement("span"); bl.textContent = `BPM:${m.bpm}`;
+    const sl = document.createElement("input"); sl.type = "range"; sl.min = 60; sl.max = 170; sl.value = m.bpm;
+    sl.oninput = () => { m.bpm = +sl.value; bl.textContent = `BPM:${m.bpm}`; sched(); };
+    const wb = document.createElement("button"); wb.className = "tab"; wb.textContent = "⬇ 匯出 WAV";
+    wb.onclick = async () => { wb.textContent = "輸出中..."; const blob = await mkWav(m); dl(blob, safe(it.title) + ".wav", "audio/wav"); wb.textContent = "✅ 已下載"; };
+    ct.append(pb, bl, sl, m.scale, wb); c.appendChild(ct);
+
+    let step = 0, on = false, an = null;
+    const wx = wv.getContext("2d");
+    const dw = () => {
+      wv.width = wv.clientWidth || 580; wv.height = 62;
+      wx.fillStyle = "#090e14"; wx.fillRect(0, 0, wv.width, 62);
+      wx.strokeStyle = "#38bdf8"; wx.lineWidth = 2; wx.beginPath();
+      if (an && on) {
+        const b = new Uint8Array(an.frequencyBinCount); an.getByteTimeDomainData(b);
+        const sw = wv.width / b.length;
+        b.forEach((v, i) => { const y = v / 128 * 31; i ? wx.lineTo(i * sw, y) : wx.moveTo(0, y); });
+      } else { wx.moveTo(0, 31); wx.lineTo(wv.width, 31); }
+      wx.stroke();
+      if (on) animId = requestAnimationFrame(dw);
+    };
+    dw();
+    const tk = () => {
+      Object.values(refs).flat().forEach((e) => e.classList.remove("play"));
+      const ctx = getAC();
+      Object.keys(lbls).forEach((k) => {
+        refs[k][step].classList.add("play");
+        if (!m.mutes[k] && m.tracks[k][step]) trig(ctx, an, k, m.freqs[step], ctx.currentTime, 0.22);
+      });
+      step = (step + 1) % 16;
+    };
+    pb.onclick = () => {
+      if (on) { on = false; stop(); pb.textContent = "▶ 播放循環"; Object.values(refs).flat().forEach((e) => e.classList.remove("play")); dw(); }
+      else {
+        const ctx = getAC(); an = ctx.createAnalyser(); an.fftSize = 256; an.connect(ctx.destination);
+        on = true; step = 0; pb.textContent = "⏹ 停止"; tk();
+        mTimer = setInterval(tk, Math.max(110, Math.round(60 / m.bpm / 2 * 1000))); dw();
+      }
+    };
+  }
+
+  async function mkWav(m) {
+    const sr = 22050, ss = 60 / m.bpm / 2;
+    const off = new OfflineAudioContext(1, Math.ceil(sr * (ss * 16 + 0.35)), sr);
+    for (let s = 0; s < 16; s++) ["melody", "chord", "bass", "drum"].forEach((k) => { if (!m.mutes[k] && m.tracks[k][s]) trig(off, off.destination, k, m.freqs[s], s * ss, ss * 1.4); });
+    const ch = (await off.startRendering()).getChannelData(0), ln = ch.length * 2, bf = new ArrayBuffer(44 + ln), v = new DataView(bf);
+    const ws = (o, st) => { for (let i = 0; i < st.length; i++) v.setUint8(o + i, st.charCodeAt(i)); };
+    ws(0, "RIFF"); v.setUint32(4, 36 + ln, true); ws(8, "WAVE"); ws(12, "fmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, "data"); v.setUint32(40, ln, true);
+    for (let i = 0; i < ch.length; i++) { const x = Math.max(-1, Math.min(1, ch[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+    return new Blob([bf], { type: "audio/wav" });
+  }
+
+  const mkSvg = (g, p) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="${p[0]}"/>${g.map((r, y) => r.map((v, x) => v ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${p[v] || p[1]}"/>` : "").join("")).join("")}</svg>`;
+
+  function mountPixel(c, it) {
+    const d = it.data; let pi = 1;
+    const wr = document.createElement("div"); wr.className = "px-wrap";
+    const gr = document.createElement("div"); gr.className = "px-grid";
+    const sd = document.createElement("div"); sd.style.cssText = "display:flex;flex-direction:column;gap:10px";
+    const img = document.createElement("img"); img.className = "svg-p";
+    const rf = () => { img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(mkSvg(d.grid, PALS[d.palIdx])); };
+    const dg = () => {
+      gr.innerHTML = "";
+      const p = PALS[d.palIdx];
+      for (let r = 0; r < 16; r++) for (let co = 0; co < 16; co++) {
+        const ce = document.createElement("div"); ce.className = "px-c"; ce.style.background = p[d.grid[r][co]] || p[0];
+        ce.onclick = () => { d.grid[r][co] = pi; ce.style.background = p[pi]; rf(); sched(); };
+        gr.appendChild(ce);
+      }
+      rf();
+    };
+    const pr = document.createElement("div"); pr.className = "pal";
+    const dp = () => {
+      pr.innerHTML = "";
+      PALS[d.palIdx].forEach((hx, i) => {
+        const s = document.createElement("div"); s.className = "sw" + (i === pi ? " active" : ""); s.style.background = hx;
+        s.onclick = () => { pi = i; dp(); };
+        pr.appendChild(s);
+      });
+    };
+    const bt = document.createElement("div"); bt.className = "ctrl";
+    const th = document.createElement("button"); th.className = "tab"; th.textContent = "🎨 換配色盤";
+    th.onclick = () => { d.palIdx = (d.palIdx + 1) % PALS.length; dg(); dp(); sched(); };
+    const sb = document.createElement("button"); sb.className = "tab"; sb.textContent = "⬇ SVG";
+    sb.onclick = () => dl(mkSvg(d.grid, PALS[d.palIdx]), safe(it.title) + ".svg", "image/svg+xml");
+    const pb = document.createElement("button"); pb.className = "tab"; pb.textContent = "⬇ PNG";
+    pb.onclick = () => {
+      const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+      const cx = cv.getContext("2d"), p = PALS[d.palIdx];
+      for (let r = 0; r < 16; r++) for (let co = 0; co < 16; co++) { cx.fillStyle = p[d.grid[r][co]] || p[0]; cx.fillRect(co * 16, r * 16, 16, 16); }
+      cv.toBlob((b) => dl(b, safe(it.title) + ".png", "image/png"));
+    };
+    bt.append(th, sb, pb); sd.append("向量預覽（點格子修改）：", img, pr, bt); wr.append(gr, sd); c.appendChild(wr);
+    dg(); dp();
+  }
+
+  function mountStory(c, it) {
+    const scs = it.data.scenes; let id = scs[0]?.id;
+    const box = document.createElement("div"); box.className = "vn"; c.appendChild(box);
+    const draw = () => {
+      const s = scs.find((x) => x.id === id) || scs[0]; if (!s) return;
+      box.innerHTML = "";
+      const top = document.createElement("div");
+      const sp = document.createElement("div"); sp.className = "vn-sp"; sp.textContent = s.speaker;
+      const tx = document.createElement("div"); tx.textContent = s.text;
+      top.append(sp, tx);
+      const ch = document.createElement("div"); ch.className = "vn-ch";
+      (s.choices || []).forEach((o) => {
+        const b = document.createElement("button"); b.className = "vn-b"; b.textContent = "▸ " + o.label;
+        b.onclick = () => {
+          if (o.next === "s5" && !curWs().eggs.some((e) => e.tr === it.title)) {
+            curWs().eggs.unshift({ id: uid(), text: `解鎖「${it.title}」隱藏結局 B`, tr: it.title, at: dtm() });
+            sched();
+          }
+          id = o.next; draw();
+        };
+        ch.appendChild(b);
+      });
+      box.append(top, ch);
+    };
+    draw();
+  }
+
+  /* 工作區與計數 */
+  function renderWs() {
+    const l = $("wsList"); l.innerHTML = "";
+    Object.keys(state.workspaces).forEach((n, i) => {
+      const r = document.createElement("div"); r.className = "ws-row";
+      const b = document.createElement("button"); b.className = "ws-btn" + (n === state.currentWorkspace ? " active" : "");
+      b.textContent = `工作區 ${i + 1}：${n}`;
+      b.onclick = () => {
+        state.currentWorkspace = n; $("sidebar").classList.remove("open");
+        renderWs();
+        const lt = curWs().items[0];
+        lt ? showItem(lt) : showWelcome();
+        sched();
+      };
+      const del = document.createElement("button"); del.className = "ws-del"; del.textContent = "🗑";
+      del.onclick = () => {
+        if (Object.keys(state.workspaces).length <= 1) return alert("至少保留一個工作區");
+        if (!confirm(`刪除「${n}」？`)) return;
+        delete state.workspaces[n];
+        state.currentWorkspace = Object.keys(state.workspaces)[0];
+        renderWs(); showWelcome(); sched();
+      };
+      r.append(b, del); l.appendChild(r);
+    });
+    $("fTitle").textContent = `${state.currentWorkspace} — 資料夾`;
+    updCnt();
+  }
+
+  function updCnt() {
+    const w = curWs();
+    $("c-gal").textContent = $("c-res").textContent = w.items.length;
+    $("c-not").textContent = w.notes.length;
+    $("c-tsk").textContent = w.tasks.length;
+    $("c-egg").textContent = w.eggs.length;
+    $("c-bug").textContent = w.bugs.length;
+    $("c-opt").textContent = w.opts.length;
+    $("c-kb").textContent = state.knowledgeBase.length;
+  }
+
+  $("addWs").onclick = () => {
+    const n = prompt("新工作區名稱：", `新專案 ${Object.keys(state.workspaces).length + 1}`);
+    if (!n?.trim()) return;
+    const k = n.trim();
+    if (!state.workspaces[k]) state.workspaces[k] = mkWs();
+    state.currentWorkspace = k;
+    renderWs(); showWelcome(); sched();
+  };
+
+  /* 生成主流程 */
+  $("webT").onclick = () => {
+    set.webOn = !set.webOn; saveSet();
+    $("stat").textContent = set.webOn ? "🌐 聯網查資料已開啟（生成前會查公開百科）" : "已關閉聯網查資料";
+  };
+
+  $("genBtn").onclick = async () => {
+    const p = $("promptIn").value.trim(), mode = $("mode").value;
+    if (!p) return;
+    if (p.toLowerCase() === "egg") {
+      curWs().eggs.unshift({ id: uid(), text: "觸發隱藏密技 egg！", tr: "輸入 egg", at: dtm() });
+      $("stat").textContent = "🥚 彩蛋已解鎖！點右上角「彩蛋設計」查看";
+      $("promptIn").value = "";
+      sched();
+      return;
+    }
+    $("genBtn").disabled = true;
+    let kb = [];
+    if (set.webOn) {
+      $("stat").textContent = "🌐 正在查詢公開資料...";
+      kb = await fetchKB(p);
+      if (kb.length) log("聯網學到：" + kb.map((x) => x.title).join("、"));
+    }
+    $("stat").textContent = `⚙️ 正在生成【${mode}】...`;
+    const w = curWs();
+    if (curItem) {
+      w.snaps.unshift({ t: tm(), it: JSON.parse(JSON.stringify(curItem)) });
+      if (w.snaps.length > 15) w.snaps.pop();
+    }
+    let res;
+    try {
+      if (set.aiProvider !== "offline" && set.apiKey.trim()) {
+        const txt = await callAI(mode, p, kb);
+        let dt = null;
+        if (mode === "劇情創作") { try { dt = JSON.parse(fenceGet(txt, "json") || txt); } catch {} }
+        res = { title: p.slice(0, 18), content: txt, data: dt, eb: `由外部 AI 依「${state.preferences.styleHint}」生成。`, ep: `來源：${set.aiProvider}` };
+      } else {
+        res = offline(mode, p, kb);
+      }
+    } catch (e) {
+      res = offline(mode, p, kb);
+      w.bugs.unshift({ id: uid(), level: "普通", msg: `API 失敗已切換離線範本：${e.message}`, src: "API", t: tm() });
+    }
+    const it = { id: uid(), mode, title: res.title, prompt: p, content: res.content, data: res.data, eb: res.eb, ep: res.ep, tags: [mode], fav: false, createdAt: dtm() };
+    w.items.unshift(it);
+    w.notes.unshift({ id: uid(), text: `[${mode}] ${p}`, createdAt: dtm() });
+    showItem(it);
+    runQA(it);
+    $("promptIn").value = "";
+    $("genBtn").disabled = false;
+    $("stat").textContent = `✅ 完成！背景已自動歸檔與檢查${kb.length ? `（聯網收錄 ${kb.length} 筆）` : ""}`;
+    sched();
+  };
+
+  $("promptIn").onkeydown = (e) => { if (e.key === "Enter") $("genBtn").click(); };
+  addEventListener("message", (e) => {
+    const fr = document.querySelector(".frame");
+    if (fr && e.source === fr.contentWindow && e.data?.t === "pe") {
+      curWs().bugs.unshift({ id: uid(), level: "嚴重", msg: "預覽錯誤：" + e.data.m, src: "沙盒", t: tm() });
+      $("stat").textContent = "🐞 抓到執行錯誤，已記進 Bug 報告";
+      sched();
+    }
+  });
+
+  /* 自我進化與版本還原 */
+  $("likeB").onclick = () => {
+    if (!curItem) return;
+    const tg = `${curItem.mode}:${curItem.title.slice(0, 10)}`;
+    if (!state.preferences.likes.includes(tg)) state.preferences.likes.push(tg);
+    log("記住偏好：" + tg);
+    $("stat").textContent = "🧬 已記住你喜歡的風格！";
+    sched();
+  };
+  $("impB").onclick = () => {
+    if (!curItem) return;
+    const n = prompt("希望下次怎麼改進？");
+    if (!n?.trim()) return;
+    state.preferences.dislikes.push(n.trim());
+    curWs().opts.unshift({ id: uid(), m: "回饋：" + n.trim(), t: tm() });
+    $("stat").textContent = "🧬 已寫入經驗庫！";
+    sched();
+  };
+  $("undoB").onclick = () => {
+    const s = curWs().snaps.shift();
+    if (!s) return alert("還沒有上一版可還原");
+    showItem(s.it);
+    $("stat").textContent = `⏪ 已還原至 ${s.t}`;
+    sched();
+  };
+  $("diffB").onclick = () => {
+    const s = curWs().snaps[0];
+    if (!curItem || !s) return alert("需至少生成兩次才能對比");
+    const o = String(s.it.content).split("\n"), n = String(curItem.content).split("\n");
+    openDw("🔍 版本差異", `<div class="info">上版 ${esc(s.t)} (${o.length}行) → 今版 (${n.length}行)</div><div class="code">${esc(n.slice(0, 60).map((l, i) => (l !== o[i] ? "+ " : "  ") + l).join("\n"))}</div>`);
+  };
+
+  /* 抽屜面板 */
+  function openDw(t, b) {
+    $("dwT").textContent = t;
+    const c = $("dwC"); c.innerHTML = "";
+    if (typeof b === "string") c.innerHTML = b; else b(c);
+    $("ov").classList.add("open");
+  }
+  const closeDw = () => $("ov").classList.remove("open");
+  $("dwX").onclick = closeDw;
+  $("ov").onclick = (e) => { if (e.target === $("ov")) closeDw(); };
+  $("fBtn").onclick = (e) => { e.stopPropagation(); $("fMenu").classList.toggle("open"); };
+  document.onclick = () => $("fMenu").classList.remove("open");
+  $("mMenu").onclick = () => $("sidebar").classList.add("open");
+  $("mClose").onclick = () => $("sidebar").classList.remove("open");
+  document.querySelectorAll(".f-item").forEach((el) => { el.onclick = () => { $("fMenu").classList.remove("open"); openView(el.dataset.v); }; });
+
+  function openView(v) {
+    const w = curWs();
+    if (v === "gallery" || v === "resources") {
+      openDw(v === "gallery" ? "🗂 作品庫" : "🧩 專案資源", (c) => {
+        const q = document.createElement("input"); q.className = "fi"; q.placeholder = "搜尋關鍵字或模式...";
+        let fo = false;
+        const fb = document.createElement("button"); fb.className = "tab"; fb.textContent = "只看 ⭐ 最愛";
+        const bar = document.createElement("div"); bar.className = "ctrl"; bar.append(q, fb);
+        const ls = document.createElement("div"); ls.style.cssText = "display:flex;flex-direction:column;gap:8px";
+        c.append(bar, ls);
+        const dr = () => {
+          const kw = q.value.trim().toLowerCase();
+          const arr = w.items.filter((x) => (!fo || x.fav) && (!kw || (x.title + x.prompt + x.mode).toLowerCase().includes(kw)));
+          ls.innerHTML = arr.length ? "" : `<div class="info">沒有符合的作品。</div>`;
+          arr.forEach((it) => {
+            const d = document.createElement("div"); d.className = "lcard";
+            d.innerHTML = `<div class="ltop"><strong>${it.fav ? "⭐ " : ""}${esc(it.title)}</strong><span class="tag">${esc(it.mode)}</span></div><div style="font-size:12px;color:#8b9bb0">${esc(it.prompt.slice(0, 80))} · ${esc(it.createdAt)}</div>`;
+            const rw = document.createElement("div"); rw.className = "ctrl";
+            const b1 = document.createElement("button"); b1.className = "tab active"; b1.textContent = "載入"; b1.onclick = () => { showItem(it); closeDw(); };
+            const b2 = document.createElement("button"); b2.className = "tab"; b2.textContent = it.fav ? "取消最愛" : "⭐ 最愛"; b2.onclick = () => { it.fav = !it.fav; sched(); dr(); };
+            const b3 = document.createElement("button"); b3.className = "tab"; b3.textContent = "刪除"; b3.onclick = () => { w.items = w.items.filter((x) => x.id !== it.id); sched(); dr(); };
+            rw.append(b1, b2, b3); d.appendChild(rw); ls.appendChild(d);
+          });
+        };
+        q.oninput = dr; fb.onclick = () => { fo = !fo; fb.classList.toggle("active", fo); dr(); }; dr();
+      });
+    } else if (v === "notes") {
+      openDw("💡 靈感筆記本", (c) => {
+        const inp = document.createElement("textarea"); inp.className = "fi"; inp.rows = 2; inp.placeholder = "記下靈感...";
+        const ab = document.createElement("button"); ab.className = "tab active"; ab.textContent = "＋ 新增";
+        const ls = document.createElement("div");
+        const dr = () => ls.innerHTML = w.notes.length ? w.notes.map((n) => `<div class="lcard"><div>${esc(n.text)}</div><small style="color:#8b9bb0">${esc(n.createdAt)}</small></div>`).join("") : `<div class="info">還沒有筆記</div>`;
+        ab.onclick = () => { if (!inp.value.trim()) return; w.notes.unshift({ id: uid(), text: inp.value.trim(), createdAt: dtm() }); inp.value = ""; sched(); dr(); };
+        c.append(inp, ab, ls); dr();
+      });
+    } else if (v === "tasks") {
+      openDw("📝 待辦清單", (c) => {
+        const inp = document.createElement("input"); inp.className = "fi"; inp.placeholder = "新增待辦...";
+        const ab = document.createElement("button"); ab.className = "tab active"; ab.textContent = "＋";
+        const rw = document.createElement("div"); rw.className = "ctrl"; rw.append(inp, ab);
+        const ls = document.createElement("div");
+        const dr = () => {
+          ls.innerHTML = "";
+          if (!w.tasks.length) ls.innerHTML = `<div class="info">目前是空的</div>`;
+          w.tasks.forEach((t) => {
+            const d = document.createElement("div"); d.className = "lcard"; d.style.cssText = "flex-direction:row;justify-content:space-between;align-items:center";
+            const lb = document.createElement("label"), ck = document.createElement("input");
+            ck.type = "checkbox"; ck.checked = t.done; ck.onchange = () => { t.done = ck.checked; sched(); dr(); };
+            const sp = document.createElement("span"); sp.textContent = " " + t.text; if (t.done) sp.style.textDecoration = "line-through";
+            lb.append(ck, sp);
+            const x = document.createElement("button"); x.className = "tab"; x.textContent = "刪"; x.onclick = () => { w.tasks = w.tasks.filter((z) => z.id !== t.id); sched(); dr(); };
+            d.append(lb, x); ls.appendChild(d);
+          });
+        };
+        ab.onclick = () => { if (!inp.value.trim()) return; w.tasks.unshift({ id: uid(), text: inp.value.trim(), done: false }); inp.value = ""; sched(); dr(); };
+        c.append(rw, ls); dr();
+      });
+    } else if (v === "eggs") {
+      openDw("🥚 彩蛋設計", (c) => {
+        const inp = document.createElement("input"); inp.className = "fi"; inp.placeholder = "寫一個新彩蛋...";
+        const ab = document.createElement("button"); ab.className = "tab active"; ab.textContent = "＋ 記錄";
+        const ls = document.createElement("div");
+        const dr = () => ls.innerHTML = `<div class="info">秘密：在指令框輸入 <b>egg</b> 按生成試試！</div>` + w.eggs.map((e) => `<div class="lcard"><div class="ltop"><strong>${esc(e.text)}</strong><span class="tag ok">${esc(e.tr)}</span></div><small style="color:#8b9bb0">${esc(e.at)}</small></div>`).join("");
+        ab.onclick = () => { if (!inp.value.trim()) return; w.eggs.unshift({ id: uid(), text: inp.value.trim(), tr: "手動", at: dtm() }); inp.value = ""; sched(); dr(); };
+        c.append(inp, ab, ls); dr();
+      });
+    } else if (v === "bugs") {
+      openDw("🐞 Bug 報告", (c) => {
+        const cl = document.createElement("button"); cl.className = "tab"; cl.textContent = "清空紀錄";
+        cl.onclick = () => { w.bugs = []; sched(); openView("bugs"); };
+        c.appendChild(cl);
+        if (!w.bugs.length) { const i = document.createElement("div"); i.className = "info"; i.textContent = "✅ 目前沒有異常紀錄"; c.appendChild(i); return; }
+        w.bugs.forEach((b) => {
+          const d = document.createElement("div"); d.className = "lcard";
+          d.innerHTML = `<div class="ltop"><span class="tag ${b.level === "嚴重" ? "bad" : "warn"}">${esc(b.level)}</span><small style="color:#8b9bb0">${esc(b.src)} · ${esc(b.t)}</small></div><div>${esc(b.msg)}</div>`;
+          c.appendChild(d);
+        });
+      });
+    } else if (v === "opts") {
+      openDw("⚡ 優化紀錄", w.opts.length ? w.opts.map((o) => `<div class="lcard"><div class="ltop"><span class="tag ok">優化</span><small style="color:#8b9bb0">${esc(o.t)}</small></div><div>${esc(o.m)}</div></div>`).join("") : `<div class="info">尚未有優化紀錄</div>`);
+    } else if (v === "kb") {
+      openDw("🌐 聯網知識庫", (c) => {
+        const info = document.createElement("div"); info.className = "info"; info.textContent = "開啟底部「🌐 聯網查資料」或手動貼上重點，生成時會透過 RAG 自動引用。";
+        const ti = document.createElement("input"); ti.className = "fi"; ti.placeholder = "知識標題";
+        const su = document.createElement("textarea"); su.className = "fi"; su.rows = 2; su.placeholder = "重點摘要...";
+        const ab = document.createElement("button"); ab.className = "tab active"; ab.textContent = "＋ 存入知識庫";
+        const ls = document.createElement("div");
+        const dr = () => ls.innerHTML = state.knowledgeBase.length ? state.knowledgeBase.map((k) => `<div class="lcard"><div class="ltop"><strong>${esc(k.title)}</strong><span class="tag ok">${esc(k.src)}</span></div><div>${esc(k.sum)}</div><small style="color:#8b9bb0">${esc(k.at)}</small></div>`).join("") : `<div class="info">目前空白</div>`;
+        ab.onclick = () => { if (!ti.value.trim() || !su.value.trim()) return; state.knowledgeBase.unshift({ id: uid(), title: ti.value.trim(), src: "手動", sum: su.value.trim(), at: dtm() }); ti.value = su.value = ""; sched(); dr(); };
+        c.append(info, ti, su, ab, ls); dr();
+      });
+    } else if (v === "dash") {
+      const ks = Object.keys(state.workspaces);
+      const ti = ks.reduce((a, k) => a + state.workspaces[k].items.length, 0);
+      const tb = ks.reduce((a, k) => a + state.workspaces[k].bugs.length, 0);
+      const kb = (JSON.stringify(state).length / 1024).toFixed(1);
+      openDw("📊 後台總控制台", (c) => {
+        c.innerHTML = `<div class="kpis"><div class="kpi">空間數<b>${ks.length}</b></div><div class="kpi">作品數<b>${ti}</b></div><div class="kpi">Bug 數<b>${tb}</b></div><div class="kpi">大小<b>${kb}KB</b></div></div>` + ks.map((n) => {
+          const pc = Math.min(100, state.workspaces[n].items.length * 20);
+          return `<div class="lcard"><div class="ltop"><strong>${esc(n)}</strong><span>${state.workspaces[n].items.length} 件 (${pc}%)</span></div><div class="bar"><i style="width:${pc}%"></i></div></div>`;
+        }).join("");
+        const rw = document.createElement("div"); rw.className = "ctrl";
+        const ex = document.createElement("button"); ex.className = "tab active"; ex.textContent = "⬇ 匯出備份";
+        ex.onclick = () => dl(JSON.stringify(state, null, 2), "AI_Coach_Backup.json", "application/json");
+        const im = document.createElement("label"); im.className = "tab"; im.textContent = "⬆ 匯入備份";
+        const fi = document.createElement("input"); fi.type = "file"; fi.accept = ".json"; fi.style.display = "none";
+        fi.onchange = async () => { try { state = migrate(JSON.parse(await fi.files[0].text())); renderWs(); showWelcome(); sched(); closeDw(); } catch { alert("檔案格式錯誤"); } };
+        im.appendChild(fi); rw.append(ex, im); c.appendChild(rw);
+        if (state.taskLogs.length) { const lb = document.createElement("div"); lb.className = "code"; lb.textContent = state.taskLogs.slice(0, 12).map((x) => `[${x.t}] ${x.m}`).join("\n"); c.appendChild(lb); }
+      });
+    } else if (v === "readme") {
+      const md = `# 20 大功能 AI 創作教練\n\n## 工作區\n${Object.keys(state.workspaces).map((n) => `- **${n}**：${state.workspaces[n].items.length} 件作品`).join("\n")}\n\n## 最新作品（${state.currentWorkspace}）\n${w.items.slice(0, 8).map((x) => `- [${x.mode}] ${x.title}`).join("\n") || "- 尚無作品"}\n\n*更新時間：${dtm()}*`;
+      openDw("📘 README 自動說明書", (c) => {
+        const bx = document.createElement("div"); bx.className = "code"; bx.textContent = md;
+        const rw = document.createElement("div"); rw.className = "ctrl";
+        const cp = document.createElement("button"); cp.className = "tab active"; cp.textContent = "📋 複製";
+        cp.onclick = () => { navigator.clipboard?.writeText(md); cp.textContent = "✅ 已複製"; };
+        const db = document.createElement("button"); db.className = "tab"; db.textContent = "⬇ 下載 README.md";
+        db.onclick = () => dl(md, "README.md", "text/markdown");
+        rw.append(cp, db); c.append(bx, rw);
+      });
+    } else if (v === "github") {
+      openDw("🚀 GitHub Pages 發布檢查", `
+        <div class="lcard"><div class="ltop"><strong>HTTPS 網址環境</strong><span class="tag ${location.protocol === "https:" ? "ok" : "warn"}">${location.protocol === "https:" ? "通過" : "本機"}</span></div><div>Google 登入需在正式 https:// 網址運作。</div></div>
+        <div class="lcard"><div class="ltop"><strong>主檔名小寫</strong><span class="tag ok">提醒</span></div><div>必須叫 <code>index.html</code> 並放在專案最外層。</div></div>
+        <div class="lcard"><div class="ltop"><strong>Google Client ID</strong><span class="tag ${set.googleClientId ? "ok" : "warn"}">${set.googleClientId ? "已填" : "未填"}</span></div><div>只填公開的用戶端 ID，不要放 Client Secret。</div></div>
+      `);
+    } else if (v === "i18n") {
+      const pkg = JSON.stringify({ "zh-Hant": { title: "20 大功能 AI 創作教練", ws: state.currentWorkspace }, en: { title: "AI Creator Coach", ws: state.currentWorkspace }, ja: { title: "AI 創作コーチ", ws: state.currentWorkspace } }, null, 2);
+      const og = `<meta property="og:title" content="AI 創作空間：${esc(state.currentWorkspace)}"/>\n<meta property="og:description" content="已累積 ${w.items.length} 件作品"/>`;
+      openDw("🌍 多語系與分享包", (c) => {
+        const b1 = document.createElement("div"); b1.className = "code"; b1.textContent = og;
+        const b2 = document.createElement("div"); b2.className = "code"; b2.textContent = pkg;
+        const db = document.createElement("button"); db.className = "tab active"; db.textContent = "⬇ 下載 i18n JSON";
+        db.onclick = () => dl(pkg, "i18n.json", "application/json");
+        c.append("Open Graph 標籤：", b1, "多語系範本：", b2, db);
+      });
+    } else if (v === "evo") {
+      openDw("🧬 自我進化經驗庫", (c) => {
+        const i = document.createElement("input"); i.className = "fi"; i.value = state.preferences.styleHint;
+        const sb = document.createElement("button"); sb.className = "tab active"; sb.textContent = "儲存偏好";
+        sb.onclick = () => { state.preferences.styleHint = i.value.trim() || "深色科技"; sched(); alert("已更新！"); };
+        const bx = document.createElement("div"); bx.className = "code"; bx.textContent = JSON.stringify(state.preferences, null, 2);
+        c.append("風格標籤：", i, sb, "preferences.json：", bx);
+      });
+    }
+  }
+
+  $("setBtn").onclick = () => openSettings();
+  function openSettings(msg = "") {
+    openDw("⚙ 設定（Google 雲端與 AI API）", (c) => {
+      if (msg) { const a = document.createElement("div"); a.className = "info"; a.textContent = msg; c.appendChild(a); }
+      const w = document.createElement("div"); w.className = "warnbox";
+      w.textContent = "🔒 安全提醒：絕對不要把私密 API 金鑰寫死在公開的 GitHub 程式碼裡！在這裡填寫的金鑰只會留存在你自己的瀏覽器。";
+      c.appendChild(w);
+      const box = document.createElement("div"); box.style.cssText = "display:flex;flex-direction:column;gap:9px";
+      box.innerHTML = `
+        <div class="ff"><label>Google OAuth 用戶端 ID（公開值）</label><input class="fi" id="sg" value="${esc(set.googleClientId)}" placeholder="xxxxx.apps.googleusercontent.com"/></div>
+        <div class="ff"><label>AI 引擎</label><select class="fi" id="sp"><option value="offline">離線範本模式（免金鑰）</option><option value="openai">自訂 OpenAI 相容格式</option><option value="gemini">自訂 Gemini REST 格式</option></select></div>
+        <div class="ff"><label>API Endpoint（聯絡哪個網址，離線免填）</label><input class="fi" id="se" value="${esc(set.apiEndpoint)}" placeholder="官方文件提供的 API 網址"/></div>
+        <div class="ff"><label>模型名稱（Model ID，離線免填）</label><input class="fi" id="sm" value="${esc(set.apiModel)}" placeholder="想呼叫的模型代號"/></div>
+        <div class="ff"><label>個人 API 金鑰（通行證密碼，僅存本機瀏覽器）</label><input class="fi" id="sk" type="password" value="${esc(set.apiKey)}"/></div>
+        <label style="font-size:12px;color:#8b9bb0"><input type="checkbox" id="skp" ${set.keepKey ? "checked" : ""}/> 記住金鑰於本機瀏覽器</label>
+      `;
+      const sv = document.createElement("button"); sv.className = "gen"; sv.textContent = "儲存設定";
+      sv.onclick = () => {
+        set.googleClientId = $("sg").value.trim();
+        set.aiProvider = $("sp").value;
+        set.apiEndpoint = $("se").value.trim();
+        set.apiModel = $("sm").value.trim();
+        set.apiKey = $("sk").value.trim();
+        set.keepKey = $("skp").checked;
+        saveSet(); closeDw(); $("stat").textContent = "✅ 設定已儲存";
+      };
+      c.append(box, sv);
+      $("sp").value = set.aiProvider;
+    });
+  }
+
+  (async () => {
+    const sv = await loadDB();
+    if (sv) state = migrate(sv);
+    updPill();
+    renderWs();
+    const lt = curWs().items[0];
+    lt ? showItem(lt) : showWelcome();
+  })();
+})();
+</script>
+</body>
+</html>
